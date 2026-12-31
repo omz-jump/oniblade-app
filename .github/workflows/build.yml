@@ -1,0 +1,54 @@
+name: Build ONIBLADE APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Unpack app sources
+        run: |
+          mkdir -p app/src/main
+          unzip -q oniblade-bundle.zip -d app/src/main
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare APK artifact
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk ONIBLADE-v1.0.apk
+          ls -lh ONIBLADE-v1.0.apk
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ONIBLADE-APK
+          path: ONIBLADE-v1.0.apk
+
+      - name: Publish downloadable release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0
+          name: ONIBLADE v1.0
+          body: "ONIBLADE v1.0 - action roguelite neon ronin. Trois heros, dix vagues, boss Shogun Zero, evolutions, effets et musique synthetisee. Hors ligne, portrait, Android 8+."
+          files: ONIBLADE-v1.0.apk
